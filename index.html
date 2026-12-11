@@ -18,6 +18,9 @@
       --accent-gold: #B08D57;
       --border-hairline: #E6E1D8;
     }
+    html {
+      scroll-behavior: smooth;
+    }
     body {
       background-color: var(--bg-paper);
       color: var(--ink-primary);
@@ -29,6 +32,22 @@
     }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    
+    /* 右側獨立捲動軸美化 */
+    .aside-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .aside-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .aside-scroll::-webkit-scrollbar-thumb {
+      background: #D5CEC2;
+      border-radius: 999px;
+    }
+    .aside-scroll::-webkit-scrollbar-thumb:hover {
+      background: #B08D57;
+    }
+
     input[type=number]::-webkit-inner-spin-button,
     input[type=number]::-webkit-outer-spin-button {
       -webkit-appearance: none;
@@ -42,7 +61,7 @@
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col">
+<body class="min-h-screen flex flex-col pb-20 lg:pb-0">
 
   <!-- 防呆全螢幕鎖定遮罩：送出訂單期間徹底鎖定畫面避免重複點擊 -->
   <div id="submittingOverlay" class="fixed inset-0 z-[100] hidden bg-[#1C1B19]/75 backdrop-blur-sm items-center justify-center p-6 select-none">
@@ -97,12 +116,10 @@
 
   <!-- 依階段動態顯示的訂購須知 -->
   <section class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-6">
-    <div id="noticeCard" class="bg-white border border-[#E6E1D8] rounded-sm p-5 sm:p-6 shadow-2xs">
-      <!-- 由 JS 依 Phase 1 / Phase 2 動態渲染 -->
-    </div>
+    <div id="noticeCard" class="bg-white border border-[#E6E1D8] rounded-sm p-5 sm:p-6 shadow-2xs"></div>
   </section>
 
-  <!-- 主工作區：左側花色目錄 + 右側即時檢核與送單表單 -->
+  <!-- 主工作區：左側花色目錄 + 右側獨立捲動表單 -->
   <main class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 flex-1">
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
 
@@ -151,10 +168,10 @@
         <div id="productGrid" class="hidden grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4"></div>
       </div>
 
-      <!-- 右側 4 欄：分階段規則檢核 & 訂購人資料表單 -->
-      <aside class="lg:col-span-4 lg:sticky lg:top-20 space-y-4">
-        <div class="bg-white border border-[#E6E1D8] rounded-sm p-5 shadow-2xs space-y-4">
-          <div class="flex items-center justify-between border-b border-[#EFECE6] pb-3">
+      <!-- 右側 4 欄：修正為視窗內獨立捲動面板，隨時可直接填寫 -->
+      <aside id="orderSidebar" class="lg:col-span-4 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto aside-scroll pr-0.5">
+        <div class="bg-white border border-[#E6E1D8] rounded-sm p-4 sm:p-5 shadow-2xs space-y-3.5">
+          <div class="flex items-center justify-between border-b border-[#EFECE6] pb-2.5">
             <div>
               <h2 class="text-base font-semibold text-[#1C1B19]">訂購清單與規則檢核</h2>
               <p id="asideSubtitle" class="text-[11px] text-[#6B665F] mt-0.5">Phase 1 打樣：每色最低 3 盆</p>
@@ -165,23 +182,26 @@
           </div>
 
           <!-- 即時防呆規則檢核面板 -->
-          <div id="validationBox" class="p-3.5 rounded-sm bg-[#FAF8F5] border border-[#E6E1D8] space-y-2 text-xs">
+          <div id="validationBox" class="p-3 rounded-sm bg-[#FAF8F5] border border-[#E6E1D8] space-y-1.5 text-xs">
             <div class="flex items-center justify-between">
-              <span class="text-[#6B665F]">目前總訂購盆數</span>
-              <span id="statTotalPots" class="font-semibold text-sm text-[#1C1B19]">0 盆</span>
+              <span class="text-[#6B665F]">目前總訂購盆數 / 花色數</span>
+              <div>
+                <span id="statTotalPots" class="font-semibold text-sm text-[#1C1B19]">0 盆</span>
+                <span class="text-[#D5CEC2] mx-1">/</span>
+                <span id="statColorCount" class="font-semibold text-[#1C1B19]">0 色</span>
+              </div>
             </div>
-            <div class="flex items-center justify-between">
-              <span class="text-[#6B665F]">已選花色數量</span>
-              <span id="statColorCount" class="font-semibold text-[#1C1B19]">0 色</span>
-            </div>
-            <div id="validationMessages" class="pt-2 border-t border-[#E6E1D8] space-y-1.5"></div>
+            <div id="validationMessages" class="pt-1.5 border-t border-[#E6E1D8] space-y-1"></div>
           </div>
 
-          <!-- 已選品項明細列表 -->
+          <!-- 已選品項明細列表（縮小預設高度讓下方輸入框直接露出來） -->
           <div>
-            <div class="text-xs font-medium text-[#6B665F] mb-2">已選品項明細</div>
-            <div id="selectedItemsList" class="max-h-56 overflow-y-auto divide-y divide-[#F2EFE9] border border-[#EFECE6] rounded-sm bg-[#FAF8F5]/50">
-              <div class="p-6 text-center text-xs text-[#8A837A]">尚未選擇任何花色，請從左側加入盆數</div>
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-medium text-[#6B665F]">已選品項明細</span>
+              <span class="text-[10px] text-[#8A837A]">可上下滑動查看</span>
+            </div>
+            <div id="selectedItemsList" class="max-h-36 overflow-y-auto divide-y divide-[#F2EFE9] border border-[#EFECE6] rounded-sm bg-[#FAF8F5]/50">
+              <div class="p-4 text-center text-xs text-[#8A837A]">尚未選擇任何花色，請從左側加入盆數</div>
             </div>
           </div>
 
@@ -195,40 +215,42 @@
           </div>
 
           <!-- 客戶基本資料表單（對應「訂購單填寫詳細」表頭） -->
-          <form id="orderForm" class="space-y-3 pt-2 border-t border-[#EFECE6]">
+          <form id="orderForm" class="space-y-2.5 pt-2.5 border-t border-[#EFECE6]">
             <div class="text-xs font-semibold text-[#1C1B19] tracking-wide">訂購花店資料（必填）</div>
 
             <!-- Phase 2 專屬：選擇希望到港梯次 -->
             <div id="arrivalBatchField" class="hidden">
               <label class="block text-[11px] text-[#6B665F] mb-1">希望大貨到港梯次 <span class="text-[#9E2A2B]">*</span></label>
-              <select id="arrivalBatch" class="w-full px-3 py-2 text-xs bg-[#FAF8F5] border border-[#E6E1D8] rounded-sm focus:outline-none focus:border-[#B08D57] font-medium text-[#1C1B19]">
+              <select id="arrivalBatch" class="w-full px-3 py-1.5 text-xs bg-[#FAF8F5] border border-[#E6E1D8] rounded-sm focus:outline-none focus:border-[#B08D57] font-medium text-[#1C1B19]">
                 <option value="1/22 第一次到港">第一次到港日：2027/01/22（未達出貨量順延至 1/29）</option>
                 <option value="1/29 第二次到港">第二次到港日：2027/01/29</option>
               </select>
             </div>
 
-            <div>
-              <label class="block text-[11px] text-[#6B665F] mb-1">訂購者姓名 <span class="text-[#9E2A2B]">*</span></label>
-              <input type="text" id="buyerName" required placeholder="請輸入聯絡人姓名"
-                class="w-full px-3 py-2 text-xs bg-[#FAF8F5] border border-[#E6E1D8] rounded-sm focus:outline-none focus:border-[#B08D57]" />
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[11px] text-[#6B665F] mb-1">訂購者姓名 <span class="text-[#9E2A2B]">*</span></label>
+                <input type="text" id="buyerName" required placeholder="聯絡人姓名"
+                  class="w-full px-3 py-1.5 text-xs bg-[#FAF8F5] border border-[#E6E1D8] rounded-sm focus:outline-none focus:border-[#B08D57]" />
+              </div>
+
+              <div>
+                <label class="block text-[11px] text-[#6B665F] mb-1">Whatsapp 號碼 <span class="text-[#9E2A2B]">*</span></label>
+                <input type="tel" id="whatsappNumber" required placeholder="+852 9123 4567"
+                  class="w-full px-3 py-1.5 text-xs bg-[#FAF8F5] border border-[#E6E1D8] rounded-sm focus:outline-none focus:border-[#B08D57]" />
+              </div>
             </div>
 
-            <div>
-              <label class="block text-[11px] text-[#6B665F] mb-1">Whatsapp 號碼 <span class="text-[#9E2A2B]">*</span></label>
-              <input type="tel" id="whatsappNumber" required placeholder="例如：+852 9123 4567"
-                class="w-full px-3 py-2 text-xs bg-[#FAF8F5] border border-[#E6E1D8] rounded-sm focus:outline-none focus:border-[#B08D57]" />
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <div>
                 <label class="block text-[11px] text-[#6B665F] mb-1">花店名字 <span class="text-[#9E2A2B]">*</span></label>
                 <input type="text" id="shopName" required placeholder="花店名稱"
-                  class="w-full px-3 py-2 text-xs bg-[#FAF8F5] border border-[#E6E1D8] rounded-sm focus:outline-none focus:border-[#B08D57]" />
+                  class="w-full px-3 py-1.5 text-xs bg-[#FAF8F5] border border-[#E6E1D8] rounded-sm focus:outline-none focus:border-[#B08D57]" />
               </div>
               <div>
                 <label class="block text-[11px] text-[#6B665F] mb-1">花店 Instagram ID</label>
                 <input type="text" id="igId" placeholder="@your_florist"
-                  class="w-full px-3 py-2 text-xs bg-[#FAF8F5] border border-[#E6E1D8] rounded-sm focus:outline-none focus:border-[#B08D57]" />
+                  class="w-full px-3 py-1.5 text-xs bg-[#FAF8F5] border border-[#E6E1D8] rounded-sm focus:outline-none focus:border-[#B08D57]" />
               </div>
             </div>
 
@@ -236,7 +258,7 @@
               type="submit"
               id="submitBtn"
               disabled
-              class="w-full py-3 px-4 rounded-sm text-xs font-semibold tracking-wider transition flex items-center justify-center gap-2 bg-[#D5CEC2] text-white cursor-not-allowed"
+              class="w-full py-3 px-4 rounded-sm text-xs font-semibold tracking-wider transition flex items-center justify-center gap-2 bg-[#D5CEC2] text-white cursor-not-allowed mt-1"
             >
               請先選擇品種並符合最低盆數
             </button>
@@ -245,6 +267,20 @@
       </aside>
     </div>
   </main>
+
+  <!-- 手機／平板版底部浮動快捷列（螢幕小於 lg 時顯示，一鍵跳轉至表單） -->
+  <div class="fixed bottom-0 inset-x-0 z-40 lg:hidden bg-white/95 backdrop-blur border-t border-[#E6E1D8] px-4 py-2.5 shadow-lg flex items-center justify-between gap-3">
+    <div>
+      <div class="text-[11px] text-[#6B665F]">
+        已選 <span id="mobileTotalPots" class="font-semibold text-[#1C1B19]">0</span> 盆
+      </div>
+      <div id="mobileTotalAmount" class="text-sm font-bold text-[#9E2A2B] tabular-nums">HK$0.00</div>
+    </div>
+    <a href="#orderSidebar"
+      class="px-4 py-2 bg-[#1C1B19] text-white text-xs font-semibold rounded-sm shadow-2xs">
+      填寫資料 / 送出訂單 ↓
+    </a>
+  </div>
 
   <!-- 圖片放大預覽 Lightbox -->
   <div id="imageModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-xs items-center justify-center p-4" onclick="closeImageModal()">
@@ -393,7 +429,7 @@
 
     // 狀態管理
     let products = [];
-    let currentPhase = 'phase1'; // 預設進入 Phase 1 打樣單（可視需要改為 'phase2'）
+    let currentPhase = 'phase1';
     let activeSeries = '全部系列';
     let searchQuery = '';
     let cart = {};
@@ -525,7 +561,7 @@
       renderProducts();
     }
 
-    // 渲染精簡品種卡片（僅保留圖片、品名、price、盆數、快捷鍵）
+    // 渲染精簡品種卡片
     function renderProducts() {
       const cfg = PHASE_CONFIG[currentPhase];
       const filtered = products.filter(p => {
@@ -563,7 +599,6 @@
             isBelowMin ? 'border-[#9E2A2B] ring-1 ring-[#9E2A2B]/30' :
             isSelected ? 'border-[#B08D57] ring-1 ring-[#B08D57]/30' : 'border-[#E6E1D8]'
           } rounded-sm overflow-hidden flex flex-col transition shadow-2xs">
-            <!-- 圖片區 -->
             <div class="relative aspect-square bg-[#F5F2EC] overflow-hidden group cursor-pointer" onclick="openImageModal('${item.id}')">
               <img src="${safeImg}" alt="${item.name}" loading="lazy"
                 onerror="this.src='https://placehold.co/600x600/FAF8F5/B08D57?text=No+Image'"
@@ -578,7 +613,6 @@
               ` : ''}
             </div>
 
-            <!-- 精簡資訊與盆數控制 -->
             <div class="p-3.5 flex-1 flex flex-col justify-between gap-3">
               <div>
                 <div class="flex items-baseline justify-between gap-2">
@@ -592,7 +626,6 @@
                 ` : ''}
               </div>
 
-              <!-- 數量加減與快速按鈕 -->
               <div class="space-y-2">
                 <div class="flex items-center border border-[#E6E1D8] rounded-sm bg-[#FAF8F5]">
                   <button type="button" onclick="adjustQty('${item.id}', -1)"
@@ -612,7 +645,7 @@
       }).join('');
     }
 
-    // 數量異動邏輯（初次點擊 + 自動帶入該階段最低盆數，減少誤按）
+    // 數量異動邏輯
     function adjustQty(id, delta) {
       const cfg = PHASE_CONFIG[currentPhase];
       const current = cart[id] || 0;
@@ -663,9 +696,15 @@
       const totalAmount = selectedEntries.reduce((sum, i) => sum + i.subtotal, 0);
       const belowMinItems = selectedEntries.filter(i => i.qty < cfg.minPerColor);
 
+      const formattedAmount = `HK$${totalAmount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
       document.getElementById('statTotalPots').textContent = `${totalPots} 盆`;
       document.getElementById('statColorCount').textContent = `${colorCount} 色`;
-      document.getElementById('statTotalAmount').textContent = `HK$${totalAmount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      document.getElementById('statTotalAmount').textContent = formattedAmount;
+
+      // 同步更新手機版底部浮動列
+      document.getElementById('mobileTotalPots').textContent = totalPots;
+      document.getElementById('mobileTotalAmount').textContent = formattedAmount;
 
       const badge = document.getElementById('totalBoxesBadge');
       if (currentPhase === 'phase1') {
@@ -686,12 +725,12 @@
       // 渲染已選明細
       const listEl = document.getElementById('selectedItemsList');
       if (selectedEntries.length === 0) {
-        listEl.innerHTML = `<div class="p-6 text-center text-xs text-[#8A837A]">尚未選擇任何花色，請從左側加入盆數</div>`;
+        listEl.innerHTML = `<div class="p-4 text-center text-xs text-[#8A837A]">尚未選擇任何花色，請從左側加入盆數</div>`;
       } else {
         listEl.innerHTML = selectedEntries.map(item => {
           const itemBad = item.qty < cfg.minPerColor;
           return `
-            <div class="px-3 py-2 flex items-center justify-between gap-2 text-xs bg-white">
+            <div class="px-3 py-1.5 flex items-center justify-between gap-2 text-xs bg-white">
               <div class="min-w-0">
                 <div class="font-medium text-[#1C1B19] truncate">
                   ${item.name}
@@ -754,13 +793,13 @@
 
       if (isValid) {
         submitBtn.disabled = false;
-        submitBtn.className = 'w-full py-3 px-4 rounded-sm text-xs font-semibold tracking-wider transition flex items-center justify-center gap-2 bg-[#9E2A2B] hover:bg-[#822223] text-white cursor-pointer shadow-xs';
+        submitBtn.className = 'w-full py-3 px-4 rounded-sm text-xs font-semibold tracking-wider transition flex items-center justify-center gap-2 bg-[#9E2A2B] hover:bg-[#822223] text-white cursor-pointer shadow-xs mt-1';
         submitBtn.textContent = currentPhase === 'phase1'
           ? `確認送出打樣單（共 ${totalPots} 盆）`
           : `確認送出大貨單（共 ${totalPots / 24} 箱 / ${totalPots} 盆）`;
       } else {
         submitBtn.disabled = true;
-        submitBtn.className = 'w-full py-3 px-4 rounded-sm text-xs font-semibold tracking-wider transition flex items-center justify-center gap-2 bg-[#D5CEC2] text-white cursor-not-allowed';
+        submitBtn.className = 'w-full py-3 px-4 rounded-sm text-xs font-semibold tracking-wider transition flex items-center justify-center gap-2 bg-[#D5CEC2] text-white cursor-not-allowed mt-1';
         submitBtn.textContent = totalPots === 0 ? '請先選擇品種並符合最低盆數' : '請先調整盆數以符合上方規則';
       }
     }
