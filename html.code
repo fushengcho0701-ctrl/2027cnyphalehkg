@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FWUSHENG FLOWER｜2027 農曆年染色蝴蝶蘭盆栽訂購系統</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Noto+Sans+TC:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-paper: #FAF8F5;
+      --bg-card: #FFFFFF;
+      --ink-primary: #1C1B19;
+      --ink-muted: #6B665F;
+      --accent-crimson: #9E2A2B;
+      --accent-gold: #B08D57;
+      --border-hairline: #E6E1D8;
+    }
+    body {
+      background-color: var(--bg-paper);
+      color: var(--ink-primary);
+      font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .font-editorial {
+      font-family: 'Cormorant Garamond', 'Noto Sans TC', serif;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    @keyframes spinSlow {
+      to { transform: rotate(360deg); }
+    }
+    .spinner-ring {
+      animation: spinSlow 0.9s linear infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- 防呆全螢幕鎖定遮罩：送出訂單期間徹底鎖定畫面避免重複點擊 -->
+  <div id="submittingOverlay" class="fixed inset-0 z-[100] hidden bg-[#1C1B19]/75 backdrop-blur-sm items-center justify-center p-6 select-none">
+    <div class="bg-white border border-[#E6E1D8] rounded-sm max-w-sm w-full p-8 text-center shadow-2xl">
+      <div class="w-12 h-12 mx-auto mb-5 rounded-full border-2 border-[#E6E1D8] border-t-[#9E2A2B] spinner-ring"></div>
+      <p class="font-editorial text-xs tracking-[0.25em] text-[#B08D57] uppercase mb-1">PROCESSING ORDER</p>
+      <h3 class="text-lg font-semibold text-[#1C1B19] mb-2">正在寫入您的訂購單...</h3>
+      <p class="text-xs text-[#6B665F] leading-relaxed">
+        系統正在將訂單同步至試算表，請稍候數秒。<br/>
+        <span class="text-[#9E2A2B] font-medium">請勿關閉視窗或重複點擊按鈕。</span>
+      </p>
+    </div>
+  </div>
+
+  <!-- 頂部品牌與階段切換導覽列 -->
+  <header class="sticky top-0 z-30 bg-[#FAF8F5]/95 backdrop-blur border-b border-[#E6E1D8]">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <div class="flex items-center gap-2.5">
+          <span class="font-editorial tracking-[0.22em] text-xs font-semibold text-[#B08D57] uppercase">FWUSHENG FLOWER</span>
+          <span class="text-[#D5CEC2]">|</span>
+          <span id="headerPhaseBadge" class="text-[11px] tracking-wider px-2 py-0.5 bg-[#B08D57]/15 text-[#7A5D30] font-semibold rounded-sm">PHASE 1 打樣階段</span>
+        </div>
+        <h1 class="text-lg sm:text-xl font-semibold tracking-tight text-[#1C1B19] mt-0.5">
+          2027 農曆年染色蝴蝶蘭盆栽訂購單
+        </h1>
+      </div>
+
+      <!-- Phase 1 / Phase 2 切換與倒數計時 -->
+      <div class="flex items-center gap-3">
+        <div class="inline-flex bg-white border border-[#E6E1D8] p-1 rounded-sm shadow-2xs">
+          <button type="button" id="btnPhase1" onclick="switchPhase('phase1')"
+            class="px-3 py-1.5 text-xs font-semibold rounded-sm transition cursor-pointer bg-[#1C1B19] text-white">
+            Phase 1 打樣單
+          </button>
+          <button type="button" id="btnPhase2" onclick="switchPhase('phase2')"
+            class="px-3 py-1.5 text-xs font-semibold rounded-sm transition cursor-pointer text-[#6B665F] hover:text-[#1C1B19]">
+            Phase 2 大貨單
+          </button>
+        </div>
+
+        <div class="hidden md:flex items-center gap-2.5 bg-white border border-[#E6E1D8] px-3.5 py-1.5 rounded-sm">
+          <div class="text-right">
+            <div id="deadlineLabel" class="text-[10px] tracking-wider text-[#6B665F]">打樣收單 2026/12/18</div>
+            <div id="countdownDisplay" class="text-xs font-semibold text-[#9E2A2B] tabular-nums">計算中...</div>
+          </div>
+          <span class="h-2 w-2 rounded-full bg-[#9E2A2B] animate-pulse"></span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 依階段動態顯示的訂購須知 -->
+  <section class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-6">
+    <div id="noticeCard" class="bg-white border border-[#E6E1D8] rounded-sm p-5 sm:p-6 shadow-2xs">
+      <!-- 由 JS 依 Phase 1 / Phase 2 動態渲染 -->
+    </div>
+  </section>
+
+  <!-- 主工作區：左側花色目錄 + 右側即時檢核與送單表單 -->
+  <main class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 flex-1">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
+
+      <!-- 左側 8 欄：系列篩選 + 精簡品種卡片 -->
+      <div class="lg:col-span-8 space-y-5">
+        <div class="bg-white border border-[#E6E1D8] p-3.5 rounded-sm space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div class="relative flex-1">
+              <input
+                type="text"
+                id="searchInput"
+                placeholder="搜尋花色品名（例如：ART 1、Fantasia 16、印象派、Metal Gold...）"
+                class="w-full pl-9 pr-3 py-2 text-sm bg-[#FAF8F5] border border-[#E6E1D8] rounded-sm focus:outline-none focus:border-[#B08D57]"
+              />
+              <svg class="w-4 h-4 text-[#8A837A] absolute left-3 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/>
+              </svg>
+            </div>
+            <div class="flex items-center gap-2 text-xs text-[#6B665F]">
+              <span id="catalogCount">載入目錄中...</span>
+              <button type="button" onclick="clearAllSelection()" class="text-[#9E2A2B] hover:underline font-medium cursor-pointer">
+                清空已選
+              </button>
+            </div>
+          </div>
+
+          <!-- 系列分類按鈕列 -->
+          <div id="seriesTabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+        </div>
+
+        <!-- 載入中提示 / 錯誤重試 / 品種卡片網格 -->
+        <div id="catalogLoader" class="bg-white border border-[#E6E1D8] rounded-sm p-12 text-center">
+          <div class="w-9 h-9 mx-auto mb-3 rounded-full border-2 border-[#E6E1D8] border-t-[#B08D57] spinner-ring"></div>
+          <p class="text-sm font-medium text-[#1C1B19]">正在同步 2027 蝴蝶蘭花色目錄...</p>
+          <p class="text-xs text-[#6B665F] mt-1">資料直接讀取自「訂購內容」試算表</p>
+        </div>
+
+        <div id="catalogError" class="hidden bg-white border border-[#9E2A2B]/30 rounded-sm p-8 text-center">
+          <p class="text-sm font-semibold text-[#9E2A2B] mb-1">無法載入「訂購內容」目錄</p>
+          <p id="catalogErrorMsg" class="text-xs text-[#6B665F] mb-4"></p>
+          <button type="button" onclick="fetchCatalogFromGAS()" class="px-4 py-2 bg-[#1C1B19] text-white text-xs font-medium rounded-sm cursor-pointer">
+            重新載入
+          </button>
+        </div>
+
+        <div id="productGrid" class="hidden grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+      </div>
+
+      <!-- 右側 4 欄：分階段規則檢核 & 訂購人資料表單 -->
+      <aside class="lg:col-span-4 lg:sticky lg:top-20 space-y-4">
+        <div class="bg-white border border-[#E6E1D8] rounded-sm p-5 shadow-2xs space-y-4">
+          <div class="flex items-center justify-between border-b border-[#EFECE6] pb-3">
+            <div>
+              <h2 class="text-base font-semibold text-[#1C1B19]">訂購清單與規則檢核</h2>
+              <p id="asideSubtitle" class="text-[11px] text-[#6B665F] mt-0.5">Phase 1 打樣：每色最低 3 盆</p>
+            </div>
+            <span id="totalBoxesBadge" class="text-xs font-semibold px-2.5 py-1 rounded-sm bg-[#FAF8F5] border border-[#E6E1D8] text-[#1C1B19]">
+              打樣 0 盆
+            </span>
+          </div>
+
+          <!-- 即時防呆規則檢核面板 -->
+          <div id="validationBox" class="p-3.5 rounded-sm bg-[#FAF8F5] border border-[#E6E1D8] space-y-2 text-xs">
+            <div class="flex items-center justify-between">
+              <span class="text-[#6B665F]">目前總訂購盆數</span>
+              <span id="statTotalPots" class="font-semibold text-sm text-[#1C1B19]">0 盆</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-[#6B665F]">已選花色數量</span>
+              <span id="statColorCount" class="font-semibold text-[#1C1B19]">0 色</span>
+            </div>
+            <div id="validationMessages" class="pt-2 border-t border-[#E6E1D8] space-y-1.5"></div>
+          </div>
+
+          <!-- 已選品項明細列表 -->
+          <div>
+            <div class="text-xs font-medium text-[#6B665F] mb-2">已選品項明細</div>
+            <div id="selectedItemsList" class="max-h-56 overflow-y-auto divide-y divide-[#F2EFE9] border border-[#EFECE6] rounded-sm bg-[#FAF8F5]/50">
+              <div class="p-6 text-center text-xs text-[#8A837A]">尚未選擇任何花色，請從左側加入盆數</div>
+            </div>
+          </div>
+
+          <!-- 預估總金額 -->
+          <div class="flex items-baseline justify-between pt-2 border-t border-[#EFECE6]">
+            <div>
+              <span class="text-xs text-[#6B665F]">預估訂單總額 (HKD)</span>
+              <p class="text-[10px] text-[#8A837A]">已包含所有到港費用</p>
+            </div>
+            <div id="statTotalAmount" class="text-xl font-bold text-[#1C1B19] tabular-nums">HK$0.00</div>
+          </div>
+
+          <!-- 客戶基本資料表單（對應「訂購單填寫詳細」表頭） -->
+          <form id="orderForm" class="space-y-3 pt-2 border-t border-[#EFECE6]">
+            <div class="text-xs font-semibold text-[#1C1B19] tracking-wide">訂購花店資料（必填）</div>
+
+            <!-- Phase 2 專屬：選擇希望到港梯次 -->
+            <div id="arrivalBatchField" class="hidden">
+              <label class="block text-[11px] text-[#6B665F] mb-1">希望大貨到港梯次 <span class="text-[#9E2A2B]">*</span></label>
+              <select id="arrivalBatch" class="w-full px-3 py-2 text-xs bg-[#FAF8F5] border border-[#E6E1D8] rounded-sm focus:outline-none focus:border-[#B08D57] font-medium text-[#1C1B19]">
+                <option value="1/22 第一次到港">第一次到港日：2027/01/22（未達出貨量順延至 1/29）</option>
+                <option value="1/29 第二次到港">第二次到港日：2027/01/29</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-[11px] text-[#6B665F] mb-1">訂購者姓名 <span class="text-[#9E2A2B]">*</span></label>
+              <input type="text" id="buyerName" required placeholder="請輸入聯絡人姓名"
+                class="w-full px-3 py-2 text-xs bg-[#FAF8F5] border border-[#E6E1D8] rounded-sm focus:outline-none focus:border-[#B08D57]" />
+            </div>
+
+            <div>
+              <label class="block text-[11px] text-[#6B665F] mb-1">Whatsapp 號碼 <span class="text-[#9E2A2B]">*</span></label>
+              <input type="tel" id="whatsappNumber" required placeholder="例如：+852 9123 4567"
+                class="w-full px-3 py-2 text-xs bg-[#FAF8F5] border border-[#E6E1D8] rounded-sm focus:outline-none focus:border-[#B08D57]" />
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] text-[#6B665F] mb-1">花店名字 <span class="text-[#9E2A2B]">*</span></label>
+                <input type="text" id="shopName" required placeholder="花店名稱"
+                  class="w-full px-3 py-2 text-xs bg-[#FAF8F5] border border-[#E6E1D8] rounded-sm focus:outline-none focus:border-[#B08D57]" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-[#6B665F] mb-1">花店 Instagram ID</label>
+                <input type="text" id="igId" placeholder="@your_florist"
+                  class="w-full px-3 py-2 text-xs bg-[#FAF8F5] border border-[#E6E1D8] rounded-sm focus:outline-none focus:border-[#B08D57]" />
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              id="submitBtn"
+              disabled
+              class="w-full py-3 px-4 rounded-sm text-xs font-semibold tracking-wider transition flex items-center justify-center gap-2 bg-[#D5CEC2] text-white cursor-not-allowed"
+            >
+              請先選擇品種並符合最低盆數
+            </button>
+          </form>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- 圖片放大預覽 Lightbox -->
+  <div id="imageModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-xs items-center justify-center p-4" onclick="closeImageModal()">
+    <div class="bg-white rounded-sm max-w-lg w-full overflow-hidden shadow-2xl" onclick="event.stopPropagation()">
+      <div class="relative bg-[#F5F2EC] aspect-square max-h-[68vh] flex items-center justify-center">
+        <img id="modalImg" src="" alt="" class="w-full h-full object-contain" />
+        <button type="button" onclick="closeImageModal()" class="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/90 text-[#1C1B19] flex items-center justify-center shadow hover:bg-white cursor-pointer">✕</button>
+      </div>
+      <div class="p-4 flex items-center justify-between">
+        <div>
+          <span id="modalSeries" class="text-[11px] text-[#B08D57] font-medium"></span>
+          <h3 id="modalTitle" class="text-base font-semibold text-[#1C1B19]"></h3>
+        </div>
+        <div id="modalPrice" class="text-base font-bold text-[#9E2A2B]"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 送單完成 Modal（附帶一鍵複製 WhatsApp 核對訊息） -->
+  <div id="successModal" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-xs items-center justify-center p-4">
+    <div class="bg-white border border-[#E6E1D8] rounded-sm max-w-md w-full p-6 space-y-4 shadow-2xl">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center font-bold text-lg">✓</div>
+        <div>
+          <h3 class="text-base font-semibold text-[#1C1B19]">訂購單已成功送出！</h3>
+          <p id="successSubtext" class="text-xs text-[#6B665F]">資料已寫入「訂購單填寫詳細」紀錄表</p>
+        </div>
+      </div>
+
+      <div class="bg-[#FAF8F5] border border-[#E6E1D8] rounded-sm p-3.5 text-xs space-y-1.5">
+        <div class="font-medium text-[#1C1B19]">最後一步：請複製以下摘要傳送 WhatsApp 核對 ❤️</div>
+        <pre id="whatsappSummaryText" class="whitespace-pre-wrap font-sans text-[11px] text-[#4A4640] bg-white p-2.5 border border-[#EFECE6] rounded-sm max-h-48 overflow-y-auto"></pre>
+      </div>
+
+      <div class="flex items-center gap-2.5 pt-1">
+        <button type="button" onclick="copyWhatsappSummary()" id="copyBtn"
+          class="flex-1 py-2.5 px-4 bg-[#1C1B19] hover:bg-[#33312E] text-white text-xs font-medium rounded-sm transition cursor-pointer">
+          一鍵複製核對內容
+        </button>
+        <button type="button" onclick="closeSuccessModal()"
+          class="py-2.5 px-4 border border-[#E6E1D8] text-xs font-medium text-[#6B665F] hover:text-[#1C1B19] rounded-sm cursor-pointer">
+          完成關閉
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================
+    // 1. 已綁定您的 Google Apps Script 網頁應用程式網址
+    // =========================================================
+    const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbzMttKACb1lgr3tY12mOszE8I2W3c9fRjNCain5LEhJBobV-46rk87Qhso0gwdFBFzE/exec";
+
+    // =========================================================
+    // 2. 兩階段訂購規則與須知設定
+    // =========================================================
+    const PHASE_CONFIG = {
+      phase1: {
+        id: 'phase1',
+        badge: 'PHASE 1 打樣階段',
+        deadlineISO: '2026-12-18T23:59:59+08:00',
+        deadlineLabel: '打樣收單 2026/12/18',
+        minPerColor: 3,
+        requireBoxMultiple: false,
+        quickIncrements: [3, 6, 12],
+        noticeHtml: `
+          <div class="flex flex-col md:flex-row md:items-start justify-between gap-4 pb-4 border-b border-[#EFECE6]">
+            <div>
+              <div class="inline-flex items-center gap-1.5 text-xs font-semibold text-[#9E2A2B] mb-1">
+                <span>🔥 Phase 1｜2027 農曆新年染色蝴蝶蘭盆栽【打樣訂購單】</span>
+              </div>
+              <p class="text-xs text-[#6B665F]">以下訂購須知再麻煩大家詳讀，打樣階段以最低門檻協助花店先行試色確認效果！</p>
+            </div>
+            <div class="shrink-0 bg-[#FAF8F5] border border-[#E6E1D8] px-3.5 py-2 rounded-sm text-xs">
+              <span class="text-[#6B665F]">預計到港日：</span>
+              <span class="font-semibold text-[#1C1B19]">2027/01/04</span>
+              <span class="mx-2 text-[#D5CEC2]">|</span>
+              <span class="text-[#6B665F]">打樣收單：</span>
+              <span class="font-semibold text-[#9E2A2B]">2026/12/18</span>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 text-xs leading-relaxed">
+            <div class="space-y-1.5">
+              <div class="font-semibold text-[#1C1B19] mb-1">【Phase 1 打樣訂購須知】</div>
+              <p>1. 價格已包含所有到港的費用（3 吋盆規格）。</p>
+              <p>2. <span class="font-semibold text-[#9E2A2B]">每個色號最低下單數量為 3 盆</span>（不限整箱 24 盆，我們會盡量幫大家湊箱，以最低預算讓大家打樣）。</p>
+              <p>3. 到貨後請至 <span class="font-medium text-[#1C1B19]">Day6 Studio</span>（地址：新蒲崗振發工廠大廈 6 樓 B2 室）自取，或請 Simon 協助叫 Lalamove。</p>
+              <p>4. <span class="font-semibold text-[#9E2A2B]">2026/12/18 收單</span>，收單後即送蘭園排程染色，不接受修改及追加。</p>
+            </div>
+            <div class="bg-[#FAF8F5] border border-[#EFECE6] p-3.5 rounded-sm space-y-2">
+              <div class="font-semibold text-[#1C1B19]">【打樣排程與核對提醒】</div>
+              <ul class="space-y-1 text-[#4A4640]">
+                <li>• <strong>打樣收單截止：</strong>2026/12/18（五）</li>
+                <li>• <strong>預計到港時間：</strong>2027/01/04</li>
+                <li>• <strong>農曆年大貨預告：</strong>大貨將於 2027/01/13 收單（每色最低 6 盆、24 盆倍數出貨）</li>
+              </ul>
+              <p class="text-[11px] text-[#9E2A2B] pt-1">❤️ 送出表單後，請複製核對摘要傳訊息跟我說一聲，以便為您確認訂單！</p>
+            </div>
+          </div>
+        `
+      },
+      phase2: {
+        id: 'phase2',
+        badge: 'PHASE 2 大貨階段',
+        deadlineISO: '2027-01-13T23:59:59+08:00',
+        deadlineLabel: '大貨收單 2027/01/13',
+        minPerColor: 6,
+        requireBoxMultiple: true,
+        quickIncrements: [6, 12, 24],
+        noticeHtml: `
+          <div class="flex flex-col md:flex-row md:items-start justify-between gap-4 pb-4 border-b border-[#EFECE6]">
+            <div>
+              <div class="inline-flex items-center gap-1.5 text-xs font-semibold text-[#9E2A2B] mb-1">
+                <span>🔥 Phase 2｜2027 農曆新年染色蝴蝶蘭盆栽【大貨訂購單】</span>
+              </div>
+              <p class="text-xs text-[#6B665F]">以下訂購須知再麻煩大家詳讀，如果有問題可以聯繫我唷！</p>
+            </div>
+            <div class="shrink-0 bg-[#FAF8F5] border border-[#E6E1D8] px-3.5 py-2 rounded-sm text-xs">
+              <span class="text-[#6B665F]">2027 除夕：</span>
+              <span class="font-semibold text-[#1C1B19]">2/5</span>
+              <span class="mx-2 text-[#D5CEC2]">|</span>
+              <span class="text-[#6B665F]">大貨收單：</span>
+              <span class="font-semibold text-[#9E2A2B]">2027/1/13</span>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 text-xs leading-relaxed">
+            <div class="space-y-1.5">
+              <div class="font-semibold text-[#1C1B19] mb-1">【Phase 2 大貨訂購須知】</div>
+              <p>1. 價格已包含所有到港的費用。</p>
+              <p>2. <span class="font-semibold text-[#9E2A2B]">每個色號最低下單 6 盆</span>，且新年大貨以 <span class="font-semibold text-[#9E2A2B]">24 盆的倍數</span>作為下單單位（每箱 24 盆最多可選 4 色，即 6 盆 × 4 色）。</p>
+              <p>3. 到貨後請至 <span class="font-medium text-[#1C1B19]">Day6 Studio</span>（地址：新蒲崗振發工廠大廈 6 樓 B2 室）自取，或請 Simon 協助叫 Lalamove。</p>
+              <p>4. <span class="font-semibold text-[#9E2A2B]">2027/1/13 收單</span>，收單後則不接受修改及提交新訂單。</p>
+            </div>
+            <div class="bg-[#FAF8F5] border border-[#EFECE6] p-3.5 rounded-sm space-y-2">
+              <div class="font-semibold text-[#1C1B19]">【大貨到港時間】</div>
+              <ul class="space-y-1 text-[#4A4640]">
+                <li>• <strong>第一次到港日：</strong>2027/1/22（若未達出貨數量則順延至第二次到港日）</li>
+                <li>• <strong>第二次到港日：</strong>2027/1/29</li>
+              </ul>
+              <p class="text-[11px] text-[#9E2A2B] pt-1">❤️ 填寫完表單之後，請複製摘要傳訊息跟我說一聲，以便我跟你核對訂購內容！</p>
+            </div>
+          </div>
+        `
+      }
+    };
+
+    // 狀態管理
+    let products = [];
+    let currentPhase = 'phase1'; // 預設進入 Phase 1 打樣單（可視需要改為 'phase2'）
+    let activeSeries = '全部系列';
+    let searchQuery = '';
+    let cart = {};
+    let isSubmitting = false;
+
+    // 初始化
+    document.addEventListener('DOMContentLoaded', () => {
+      applyPhaseUI();
+      startCountdown();
+      fetchCatalogFromGAS();
+
+      document.getElementById('searchInput').addEventListener('input', (e) => {
+        searchQuery = e.target.value.trim().toLowerCase();
+        renderProducts();
+      });
+
+      document.getElementById('orderForm').addEventListener('submit', handleOrderSubmit);
+    });
+
+    // 從 GAS 讀取「訂購內容」
+    async function fetchCatalogFromGAS() {
+      const loader = document.getElementById('catalogLoader');
+      const errorBox = document.getElementById('catalogError');
+      const grid = document.getElementById('productGrid');
+
+      loader.classList.remove('hidden');
+      errorBox.classList.add('hidden');
+      grid.classList.add('hidden');
+
+      try {
+        const res = await fetch(GAS_WEB_APP_URL);
+        if (!res.ok) throw new Error('HTTP 狀態碼：' + res.status);
+        const data = await res.json();
+
+        if (data.status !== 'success' || !Array.isArray(data.items)) {
+          throw new Error(data.message || '試算表回傳格式異常');
+        }
+
+        products = data.items;
+        loader.classList.add('hidden');
+        grid.classList.remove('hidden');
+        grid.classList.add('grid');
+
+        renderSeriesTabs();
+        renderProducts();
+        recalculateOrder();
+      } catch (err) {
+        loader.classList.add('hidden');
+        errorBox.classList.remove('hidden');
+        document.getElementById('catalogErrorMsg').textContent = '錯誤訊息：' + err.message;
+        document.getElementById('catalogCount').textContent = '載入失敗';
+      }
+    }
+
+    // 切換 Phase 1 / Phase 2
+    function switchPhase(phaseKey) {
+      if (isSubmitting) return;
+      currentPhase = phaseKey;
+      applyPhaseUI();
+      renderProducts();
+      recalculateOrder();
+    }
+
+    function applyPhaseUI() {
+      const cfg = PHASE_CONFIG[currentPhase];
+      const btn1 = document.getElementById('btnPhase1');
+      const btn2 = document.getElementById('btnPhase2');
+
+      if (currentPhase === 'phase1') {
+        btn1.className = 'px-3 py-1.5 text-xs font-semibold rounded-sm transition cursor-pointer bg-[#1C1B19] text-white';
+        btn2.className = 'px-3 py-1.5 text-xs font-semibold rounded-sm transition cursor-pointer text-[#6B665F] hover:text-[#1C1B19]';
+        document.getElementById('asideSubtitle').textContent = 'Phase 1 打樣：每色最低 3 盆（不限整箱）';
+        document.getElementById('arrivalBatchField').classList.add('hidden');
+      } else {
+        btn2.className = 'px-3 py-1.5 text-xs font-semibold rounded-sm transition cursor-pointer bg-[#9E2A2B] text-white';
+        btn1.className = 'px-3 py-1.5 text-xs font-semibold rounded-sm transition cursor-pointer text-[#6B665F] hover:text-[#1C1B19]';
+        document.getElementById('asideSubtitle').textContent = 'Phase 2 大貨：每色最低 6 盆｜24 盆倍數';
+        document.getElementById('arrivalBatchField').classList.remove('hidden');
+      }
+
+      document.getElementById('headerPhaseBadge').textContent = cfg.badge;
+      document.getElementById('deadlineLabel').textContent = cfg.deadlineLabel;
+      document.getElementById('noticeCard').innerHTML = cfg.noticeHtml;
+    }
+
+    // 收單倒數計時器
+    function startCountdown() {
+      const update = () => {
+        const cfg = PHASE_CONFIG[currentPhase];
+        const target = new Date(cfg.deadlineISO).getTime();
+        const diff = target - Date.now();
+        const el = document.getElementById('countdownDisplay');
+        if (diff <= 0) {
+          el.textContent = '已截止收單';
+          return;
+        }
+        const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+        const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+        const mins = Math.floor((diff / 1000 / 60) % 60);
+        el.textContent = `剩餘 ${days} 天 ${hours} 時 ${mins} 分`;
+      };
+      update();
+      setInterval(update, 30000);
+    }
+
+    // 渲染系列頁籤
+    function renderSeriesTabs() {
+      const seriesList = ['全部系列', ...new Set(products.map(p => p.series))];
+      const container = document.getElementById('seriesTabs');
+      container.innerHTML = seriesList.map(s => {
+        const active = s === activeSeries;
+        const count = s === '全部系列' ? products.length : products.filter(p => p.series === s).length;
+        return `
+          <button type="button" onclick="selectSeries('${s.replace(/'/g, "\\'")}')"
+            class="shrink-0 px-3 py-1.5 rounded-sm text-xs font-medium transition cursor-pointer ${
+              active
+                ? 'bg-[#1C1B19] text-white'
+                : 'bg-[#FAF8F5] text-[#6B665F] hover:text-[#1C1B19] border border-[#E6E1D8]'
+            }">
+            ${s} <span class="opacity-70 ml-0.5">(${count})</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectSeries(series) {
+      activeSeries = series;
+      renderSeriesTabs();
+      renderProducts();
+    }
+
+    // 渲染精簡品種卡片（僅保留圖片、品名、price、盆數、快捷鍵）
+    function renderProducts() {
+      const cfg = PHASE_CONFIG[currentPhase];
+      const filtered = products.filter(p => {
+        const matchSeries = activeSeries === '全部系列' || p.series === activeSeries;
+        const matchSearch = !searchQuery || p.name.toLowerCase().includes(searchQuery) || p.series.toLowerCase().includes(searchQuery);
+        return matchSeries && matchSearch;
+      });
+
+      document.getElementById('catalogCount').textContent = `顯示 ${filtered.length} / ${products.length} 款`;
+      const grid = document.getElementById('productGrid');
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="col-span-full bg-white border border-[#E6E1D8] p-10 text-center text-xs text-[#8A837A] rounded-sm">找不到符合「${searchQuery}」的花色品種</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(item => {
+        const qty = cart[item.id] || 0;
+        const isSelected = qty > 0;
+        const isBelowMin = isSelected && qty < cfg.minPerColor;
+        const safeImg = item.img || 'https://placehold.co/600x600/FAF8F5/B08D57?text=FWUSHENG';
+
+        const quickBtnsHtml = cfg.quickIncrements.map(step => {
+          const label = step === 24 ? '+1箱(24)' : `+${step}盆`;
+          return `
+            <button type="button" onclick="addQty('${item.id}', ${step})"
+              class="text-[11px] py-1 rounded-sm bg-[#FAF8F5] hover:bg-[#EFECE6] text-[#4A4640] border border-[#E6E1D8] cursor-pointer">
+              ${label}
+            </button>
+          `;
+        }).join('');
+
+        return `
+          <div class="bg-white border ${
+            isBelowMin ? 'border-[#9E2A2B] ring-1 ring-[#9E2A2B]/30' :
+            isSelected ? 'border-[#B08D57] ring-1 ring-[#B08D57]/30' : 'border-[#E6E1D8]'
+          } rounded-sm overflow-hidden flex flex-col transition shadow-2xs">
+            <!-- 圖片區 -->
+            <div class="relative aspect-square bg-[#F5F2EC] overflow-hidden group cursor-pointer" onclick="openImageModal('${item.id}')">
+              <img src="${safeImg}" alt="${item.name}" loading="lazy"
+                onerror="this.src='https://placehold.co/600x600/FAF8F5/B08D57?text=No+Image'"
+                class="w-full h-full object-cover group-hover:scale-105 transition duration-500" />
+              <span class="absolute top-2.5 left-2.5 px-2 py-0.5 text-[10px] font-medium bg-white/90 backdrop-blur-xs text-[#4A4640] border border-[#E6E1D8] rounded-sm">
+                ${item.series}
+              </span>
+              ${isSelected ? `
+                <span class="absolute top-2.5 right-2.5 px-2 py-0.5 text-[10px] font-semibold ${isBelowMin ? 'bg-[#9E2A2B]' : 'bg-[#1C1B19]'} text-white rounded-sm">
+                  已選 ${qty} 盆
+                </span>
+              ` : ''}
+            </div>
+
+            <!-- 精簡資訊與盆數控制 -->
+            <div class="p-3.5 flex-1 flex flex-col justify-between gap-3">
+              <div>
+                <div class="flex items-baseline justify-between gap-2">
+                  <h3 class="text-sm font-semibold text-[#1C1B19] leading-snug">${item.name}</h3>
+                  <span class="text-sm font-bold text-[#9E2A2B] tabular-nums shrink-0">HK$${item.price.toFixed(2)}</span>
+                </div>
+                ${isBelowMin ? `
+                  <div class="text-[11px] text-[#9E2A2B] font-medium mt-1">
+                    ⚠ 此階段每色最低需滿 ${cfg.minPerColor} 盆（還差 ${cfg.minPerColor - qty} 盆）
+                  </div>
+                ` : ''}
+              </div>
+
+              <!-- 數量加減與快速按鈕 -->
+              <div class="space-y-2">
+                <div class="flex items-center border border-[#E6E1D8] rounded-sm bg-[#FAF8F5]">
+                  <button type="button" onclick="adjustQty('${item.id}', -1)"
+                    class="w-9 h-8 flex items-center justify-center text-sm font-semibold text-[#6B665F] hover:text-[#1C1B19] hover:bg-[#EFECE6] cursor-pointer">−</button>
+                  <input type="number" min="0" value="${qty}" onchange="setQty('${item.id}', this.value)"
+                    class="w-full h-8 text-center text-xs font-semibold bg-white border-x border-[#E6E1D8] focus:outline-none tabular-nums" />
+                  <button type="button" onclick="adjustQty('${item.id}', 1)"
+                    class="w-9 h-8 flex items-center justify-center text-sm font-semibold text-[#6B665F] hover:text-[#1C1B19] hover:bg-[#EFECE6] cursor-pointer">+</button>
+                </div>
+                <div class="grid grid-cols-3 gap-1">
+                  ${quickBtnsHtml}
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // 數量異動邏輯（初次點擊 + 自動帶入該階段最低盆數，減少誤按）
+    function adjustQty(id, delta) {
+      const cfg = PHASE_CONFIG[currentPhase];
+      const current = cart[id] || 0;
+      let next;
+      if (current === 0 && delta > 0) {
+        next = cfg.minPerColor;
+      } else {
+        next = Math.max(0, current + delta);
+      }
+      if (next === 0) delete cart[id];
+      else cart[id] = next;
+      renderProducts();
+      recalculateOrder();
+    }
+
+    function addQty(id, amount) {
+      cart[id] = (cart[id] || 0) + amount;
+      renderProducts();
+      recalculateOrder();
+    }
+
+    function setQty(id, rawVal) {
+      const val = Math.max(0, parseInt(rawVal, 10) || 0);
+      if (val === 0) delete cart[id];
+      else cart[id] = val;
+      renderProducts();
+      recalculateOrder();
+    }
+
+    function clearAllSelection() {
+      cart = {};
+      renderProducts();
+      recalculateOrder();
+    }
+
+    // 分階段即時檢核與金額計算
+    function recalculateOrder() {
+      const cfg = PHASE_CONFIG[currentPhase];
+      const selectedEntries = Object.entries(cart)
+        .map(([id, qty]) => {
+          const item = products.find(p => p.id === id);
+          return item ? { ...item, qty, subtotal: item.price * qty } : null;
+        })
+        .filter(Boolean);
+
+      const totalPots = selectedEntries.reduce((sum, i) => sum + i.qty, 0);
+      const colorCount = selectedEntries.length;
+      const totalAmount = selectedEntries.reduce((sum, i) => sum + i.subtotal, 0);
+      const belowMinItems = selectedEntries.filter(i => i.qty < cfg.minPerColor);
+
+      document.getElementById('statTotalPots').textContent = `${totalPots} 盆`;
+      document.getElementById('statColorCount').textContent = `${colorCount} 色`;
+      document.getElementById('statTotalAmount').textContent = `HK$${totalAmount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+      const badge = document.getElementById('totalBoxesBadge');
+      if (currentPhase === 'phase1') {
+        badge.textContent = `打樣 ${totalPots} 盆`;
+        badge.className = 'text-xs font-semibold px-2.5 py-1 rounded-sm bg-[#FAF8F5] border border-[#E6E1D8] text-[#1C1B19]';
+      } else {
+        const boxCount = Math.floor(totalPots / 24);
+        const remainder = totalPots % 24;
+        if (totalPots > 0 && remainder === 0) {
+          badge.textContent = `共 ${boxCount} 箱`;
+          badge.className = 'text-xs font-semibold px-2.5 py-1 rounded-sm bg-emerald-50 border border-emerald-200 text-emerald-800';
+        } else {
+          badge.textContent = totalPots === 0 ? '0 箱' : `${boxCount} 箱 + ${remainder} 盆`;
+          badge.className = 'text-xs font-semibold px-2.5 py-1 rounded-sm bg-[#FAF8F5] border border-[#E6E1D8] text-[#1C1B19]';
+        }
+      }
+
+      // 渲染已選明細
+      const listEl = document.getElementById('selectedItemsList');
+      if (selectedEntries.length === 0) {
+        listEl.innerHTML = `<div class="p-6 text-center text-xs text-[#8A837A]">尚未選擇任何花色，請從左側加入盆數</div>`;
+      } else {
+        listEl.innerHTML = selectedEntries.map(item => {
+          const itemBad = item.qty < cfg.minPerColor;
+          return `
+            <div class="px-3 py-2 flex items-center justify-between gap-2 text-xs bg-white">
+              <div class="min-w-0">
+                <div class="font-medium text-[#1C1B19] truncate">
+                  ${item.name}
+                  ${itemBad ? `<span class="text-[10px] text-[#9E2A2B] font-semibold ml-1">(未滿${cfg.minPerColor}盆)</span>` : ''}
+                </div>
+                <div class="text-[10px] text-[#8A837A]">HK$${item.price.toFixed(2)} × ${item.qty} 盆</div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="font-semibold text-[#1C1B19] tabular-nums">HK$${item.subtotal.toFixed(0)}</span>
+                <button type="button" onclick="setQty('${item.id}', 0)" class="text-[#8A837A] hover:text-[#9E2A2B] cursor-pointer" title="移除">✕</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // 分階段防呆規則檢核
+      const msgEl = document.getElementById('validationMessages');
+      const submitBtn = document.getElementById('submitBtn');
+      const rules = [];
+      let isValid = false;
+
+      if (totalPots === 0) {
+        rules.push(`<div class="text-[#6B665F]">• 請從左側選擇至少 1 款花色（每色最低 ${cfg.minPerColor} 盆）</div>`);
+      } else if (currentPhase === 'phase1') {
+        const minOk = belowMinItems.length === 0;
+        rules.push(minOk
+          ? `<div class="text-emerald-700 font-medium">✓ 所有花色皆已達打樣最低門檻（每色 ≥ 3 盆）</div>`
+          : `<div class="text-[#9E2A2B] font-medium">✗ 有 ${belowMinItems.length} 款花色未滿 3 盆（${belowMinItems.map(i => i.name).join('、')}）</div>`
+        );
+        rules.push(`<div class="text-[#6B665F]">• 打樣階段無需湊滿 24 盆整箱即可送單</div>`);
+        isValid = minOk;
+      } else {
+        const boxCount = Math.floor(totalPots / 24);
+        const remainder = totalPots % 24;
+        const minOk = belowMinItems.length === 0;
+        const multipleOk = remainder === 0;
+        const maxColorsAllowed = Math.max(1, Math.ceil(totalPots / 24)) * 4;
+        const colorOk = colorCount <= maxColorsAllowed;
+
+        rules.push(minOk
+          ? `<div class="text-emerald-700 font-medium">✓ 所有花色皆已達大貨最低門檻（每色 ≥ 6 盆）</div>`
+          : `<div class="text-[#9E2A2B] font-medium">✗ 有 ${belowMinItems.length} 款花色未滿 6 盆（${belowMinItems.map(i => i.name).join('、')}）</div>`
+        );
+
+        rules.push(multipleOk
+          ? `<div class="text-emerald-700 font-medium">✓ 總盆數 ${totalPots} 盆（剛好 ${boxCount} 箱，符合 24 盆倍數）</div>`
+          : `<div class="text-[#9E2A2B] font-medium">✗ 目前 ${totalPots} 盆，還差 ${24 - remainder} 盆湊滿下一箱（24 盆倍數）</div>`
+        );
+
+        rules.push(colorOk
+          ? `<div class="text-emerald-700 font-medium">✓ 已選 ${colorCount} 色（上限 ${maxColorsAllowed} 色，每箱最多 4 色）</div>`
+          : `<div class="text-[#9E2A2B] font-medium">✗ 已選 ${colorCount} 色，超過上限（每箱最多 4 色，目前最多 ${maxColorsAllowed} 色）</div>`
+        );
+
+        isValid = minOk && multipleOk && colorOk;
+      }
+
+      msgEl.innerHTML = rules.join('');
+
+      if (isValid) {
+        submitBtn.disabled = false;
+        submitBtn.className = 'w-full py-3 px-4 rounded-sm text-xs font-semibold tracking-wider transition flex items-center justify-center gap-2 bg-[#9E2A2B] hover:bg-[#822223] text-white cursor-pointer shadow-xs';
+        submitBtn.textContent = currentPhase === 'phase1'
+          ? `確認送出打樣單（共 ${totalPots} 盆）`
+          : `確認送出大貨單（共 ${totalPots / 24} 箱 / ${totalPots} 盆）`;
+      } else {
+        submitBtn.disabled = true;
+        submitBtn.className = 'w-full py-3 px-4 rounded-sm text-xs font-semibold tracking-wider transition flex items-center justify-center gap-2 bg-[#D5CEC2] text-white cursor-not-allowed';
+        submitBtn.textContent = totalPots === 0 ? '請先選擇品種並符合最低盆數' : '請先調整盆數以符合上方規則';
+      }
+    }
+
+    // 圖片預覽 Modal
+    function openImageModal(id) {
+      const item = products.find(p => p.id === id);
+      if (!item) return;
+      document.getElementById('modalImg').src = item.img || 'https://placehold.co/600x600/FAF8F5/B08D57?text=FWUSHENG';
+      document.getElementById('modalSeries').textContent = item.series;
+      document.getElementById('modalTitle').textContent = item.name;
+      document.getElementById('modalPrice').textContent = `HK$${item.price.toFixed(2)}`;
+      const modal = document.getElementById('imageModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeImageModal() {
+      const modal = document.getElementById('imageModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // 送出訂購單（寫入 Google Sheet + 全螢幕防呆遮罩）
+    async function handleOrderSubmit(e) {
+      e.preventDefault();
+      if (isSubmitting) return;
+
+      const buyerName = document.getElementById('buyerName').value.trim();
+      const whatsapp = document.getElementById('whatsappNumber').value.trim();
+      const shopName = document.getElementById('shopName').value.trim();
+      const igId = document.getElementById('igId').value.trim();
+      const arrivalBatch = document.getElementById('arrivalBatch').value;
+
+      const selectedEntries = Object.entries(cart)
+        .map(([id, qty]) => {
+          const item = products.find(p => p.id === id);
+          return item ? { name: item.name, qty, price: item.price } : null;
+        })
+        .filter(Boolean);
+
+      if (selectedEntries.length === 0) return;
+
+      const phaseLabel = currentPhase === 'phase1'
+        ? 'Phase 1 打樣 (1/4到港)'
+        : `Phase 2 大貨 (${arrivalBatch})`;
+
+      // 啟動防重複送單鎖定與全螢幕讀取遮罩
+      isSubmitting = true;
+      const overlay = document.getElementById('submittingOverlay');
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+
+      const submitBtn = document.getElementById('submitBtn');
+      submitBtn.disabled = true;
+
+      const payload = {
+        buyerName,
+        whatsapp,
+        shopName,
+        igId,
+        phaseLabel,
+        items: selectedEntries
+      };
+
+      try {
+        const res = await fetch(GAS_WEB_APP_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+
+        const result = await res.json();
+        if (result.status !== 'success') {
+          throw new Error(result.message || '寫入失敗');
+        }
+
+        // 組合 WhatsApp 核對摘要
+        const totalPots = selectedEntries.reduce((s, i) => s + i.qty, 0);
+        const totalAmount = selectedEntries.reduce((s, i) => s + i.qty * i.price, 0);
+        const itemLines = selectedEntries.map(i => `• ${i.name} × ${i.qty} 盆 (HK$${(i.qty * i.price).toFixed(0)})`).join('\n');
+
+        const summary = [
+          `【2027 農曆年染色蝴蝶蘭訂購單】`,
+          `訂購階段：${phaseLabel}`,
+          `訂購時間：${result.orderTime}`,
+          `花店名字：${shopName}`,
+          `訂購人：${buyerName} (${whatsapp})`,
+          igId ? `IG：${igId}` : null,
+          `----------------`,
+          itemLines,
+          `----------------`,
+          currentPhase === 'phase1'
+            ? `總計：${totalPots} 盆（打樣單）`
+            : `總計：${totalPots / 24} 箱（共 ${totalPots} 盆）`,
+          `預估總金額：HK$${totalAmount.toLocaleString('en-US', { minimumFractionDigits: 2 })}`
+        ].filter(Boolean).join('\n');
+
+        document.getElementById('whatsappSummaryText').textContent = summary;
+
+        // 清空購物車避免誤觸二次送出
+        cart = {};
+        renderProducts();
+        recalculateOrder();
+
+        const modal = document.getElementById('successModal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+
+      } catch (err) {
+        alert('訂單送出時發生錯誤，請檢查網路連線後再試一次。\n詳細原因：' + err.message);
+        recalculateOrder();
+      } finally {
+        isSubmitting = false;
+        overlay.classList.add('hidden');
+        overlay.classList.remove('flex');
+      }
+    }
+
+    function copyWhatsappSummary() {
+      const text = document.getElementById('whatsappSummaryText').textContent;
+      navigator.clipboard.writeText(text).then(() => {
+        const btn = document.getElementById('copyBtn');
+        btn.textContent = '✓ 已複製到剪貼簿';
+        setTimeout(() => { btn.textContent = '一鍵複製核對內容'; }, 2000);
+      });
+    }
+
+    function closeSuccessModal() {
+      const modal = document.getElementById('successModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+  </script>
+</body>
+</html>
