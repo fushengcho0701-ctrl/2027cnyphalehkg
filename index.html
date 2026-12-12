@@ -168,7 +168,7 @@
         <div id="productGrid" class="hidden grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4"></div>
       </div>
 
-      <!-- 右側 4 欄：修正為視窗內獨立捲動面板，隨時可直接填寫 -->
+      <!-- 右側 4 欄：視窗內獨立捲動面板 -->
       <aside id="orderSidebar" class="lg:col-span-4 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto aside-scroll pr-0.5">
         <div class="bg-white border border-[#E6E1D8] rounded-sm p-4 sm:p-5 shadow-2xs space-y-3.5">
           <div class="flex items-center justify-between border-b border-[#EFECE6] pb-2.5">
@@ -194,7 +194,7 @@
             <div id="validationMessages" class="pt-1.5 border-t border-[#E6E1D8] space-y-1"></div>
           </div>
 
-          <!-- 已選品項明細列表（縮小預設高度讓下方輸入框直接露出來） -->
+          <!-- 已選品項明細列表 -->
           <div>
             <div class="flex items-center justify-between mb-1.5">
               <span class="text-xs font-medium text-[#6B665F]">已選品項明細</span>
@@ -214,8 +214,8 @@
             <div id="statTotalAmount" class="text-xl font-bold text-[#1C1B19] tabular-nums">HK$0.00</div>
           </div>
 
-          <!-- 客戶基本資料表單（對應「訂購單填寫詳細」表頭） -->
-          <form id="orderForm" class="space-y-2.5 pt-2.5 border-t border-[#EFECE6]">
+          <!-- 客戶基本資料表單（加上 onsubmit="return false;" 徹底防止頁面重整清空） -->
+          <form id="orderForm" onsubmit="handleOrderSubmit(event); return false;" class="space-y-2.5 pt-2.5 border-t border-[#EFECE6]">
             <div class="text-xs font-semibold text-[#1C1B19] tracking-wide">訂購花店資料（必填）</div>
 
             <!-- Phase 2 專屬：選擇希望到港梯次 -->
@@ -268,7 +268,7 @@
     </div>
   </main>
 
-  <!-- 手機／平板版底部浮動快捷列（螢幕小於 lg 時顯示，一鍵跳轉至表單） -->
+  <!-- 手機／平板版底部浮動快捷列 -->
   <div class="fixed bottom-0 inset-x-0 z-40 lg:hidden bg-white/95 backdrop-blur border-t border-[#E6E1D8] px-4 py-2.5 shadow-lg flex items-center justify-between gap-3">
     <div>
       <div class="text-[11px] text-[#6B665F]">
@@ -283,7 +283,7 @@
   </div>
 
   <!-- 圖片放大預覽 Lightbox -->
-  <div id="imageModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-xs items-center justify-center p-4" onclick="closeImageModal()">
+  <div id="imageModal" class="fixed inset-0 z-[105] hidden bg-black/75 backdrop-blur-xs items-center justify-center p-4" onclick="closeImageModal()">
     <div class="bg-white rounded-sm max-w-lg w-full overflow-hidden shadow-2xl" onclick="event.stopPropagation()">
       <div class="relative bg-[#F5F2EC] aspect-square max-h-[68vh] flex items-center justify-center">
         <img id="modalImg" src="" alt="" class="w-full h-full object-contain" />
@@ -299,20 +299,24 @@
     </div>
   </div>
 
-  <!-- 送單完成 Modal（附帶一鍵複製 WhatsApp 核對訊息） -->
-  <div id="successModal" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-xs items-center justify-center p-4">
+  <!-- 送單完成 Modal（拉高至 z-[110]，內嵌可選取 textarea 徹底解決手機複製問題） -->
+  <div id="successModal" class="fixed inset-0 z-[110] hidden bg-black/75 backdrop-blur-xs items-center justify-center p-4">
     <div class="bg-white border border-[#E6E1D8] rounded-sm max-w-md w-full p-6 space-y-4 shadow-2xl">
       <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center font-bold text-lg">✓</div>
+        <div class="w-10 h-10 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center font-bold text-lg shrink-0">✓</div>
         <div>
           <h3 class="text-base font-semibold text-[#1C1B19]">訂購單已成功送出！</h3>
           <p id="successSubtext" class="text-xs text-[#6B665F]">資料已寫入「訂購單填寫詳細」紀錄表</p>
         </div>
       </div>
 
-      <div class="bg-[#FAF8F5] border border-[#E6E1D8] rounded-sm p-3.5 text-xs space-y-1.5">
+      <div class="bg-[#FAF8F5] border border-[#E6E1D8] rounded-sm p-3.5 text-xs space-y-2">
         <div class="font-medium text-[#1C1B19]">最後一步：請複製以下摘要傳送 WhatsApp 核對 ❤️</div>
-        <pre id="whatsappSummaryText" class="whitespace-pre-wrap font-sans text-[11px] text-[#4A4640] bg-white p-2.5 border border-[#EFECE6] rounded-sm max-h-48 overflow-y-auto"></pre>
+        <textarea id="whatsappSummaryText" readonly rows="9"
+          class="w-full font-sans text-xs text-[#1C1B19] bg-white p-2.5 border border-[#EFECE6] rounded-sm focus:outline-none resize-none leading-relaxed select-all"></textarea>
+        <p id="copyHintText" class="hidden text-[11px] text-[#9E2A2B] font-medium">
+          若瀏覽器限制自動複製，上方文字已為您全選，請直接長按點選「拷貝 / 複製」即可！
+        </p>
       </div>
 
       <div class="flex items-center gap-2.5 pt-1">
@@ -445,8 +449,6 @@
         searchQuery = e.target.value.trim().toLowerCase();
         renderProducts();
       });
-
-      document.getElementById('orderForm').addEventListener('submit', handleOrderSubmit);
     });
 
     // 從 GAS 讀取「訂購內容」
@@ -702,7 +704,6 @@
       document.getElementById('statColorCount').textContent = `${colorCount} 色`;
       document.getElementById('statTotalAmount').textContent = formattedAmount;
 
-      // 同步更新手機版底部浮動列
       document.getElementById('mobileTotalPots').textContent = totalPots;
       document.getElementById('mobileTotalAmount').textContent = formattedAmount;
 
@@ -823,9 +824,9 @@
       modal.classList.remove('flex');
     }
 
-    // 送出訂購單（寫入 Google Sheet + 全螢幕防呆遮罩）
+    // 送出訂購單（寫入 Google Sheet + 顯示完成視窗）
     async function handleOrderSubmit(e) {
-      e.preventDefault();
+      if (e && e.preventDefault) e.preventDefault();
       if (isSubmitting) return;
 
       const buyerName = document.getElementById('buyerName').value.trim();
@@ -872,7 +873,14 @@
           body: JSON.stringify(payload)
         });
 
-        const result = await res.json();
+        const rawText = await res.text();
+        let result;
+        try {
+          result = JSON.parse(rawText);
+        } catch (parseErr) {
+          throw new Error('伺服器回傳格式異常，請確認試算表是否已收到資料');
+        }
+
         if (result.status !== 'success') {
           throw new Error(result.message || '寫入失敗');
         }
@@ -898,34 +906,80 @@
           `預估總金額：HK$${totalAmount.toLocaleString('en-US', { minimumFractionDigits: 2 })}`
         ].filter(Boolean).join('\n');
 
-        document.getElementById('whatsappSummaryText').textContent = summary;
+        // 先關閉遮罩，再寫入摘要並彈出成功視窗
+        overlay.classList.add('hidden');
+        overlay.classList.remove('flex');
+
+        document.getElementById('whatsappSummaryText').value = summary;
+        document.getElementById('copyHintText').classList.add('hidden');
+        document.getElementById('copyBtn').textContent = '一鍵複製核對內容';
+
+        const modal = document.getElementById('successModal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
 
         // 清空購物車避免誤觸二次送出
         cart = {};
         renderProducts();
         recalculateOrder();
 
-        const modal = document.getElementById('successModal');
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
-
       } catch (err) {
+        overlay.classList.add('hidden');
+        overlay.classList.remove('flex');
         alert('訂單送出時發生錯誤，請檢查網路連線後再試一次。\n詳細原因：' + err.message);
         recalculateOrder();
       } finally {
         isSubmitting = false;
-        overlay.classList.add('hidden');
-        overlay.classList.remove('flex');
       }
     }
 
-    function copyWhatsappSummary() {
-      const text = document.getElementById('whatsappSummaryText').textContent;
-      navigator.clipboard.writeText(text).then(() => {
-        const btn = document.getElementById('copyBtn');
+    // 雙重相容複製（支援 iOS Safari / Android / LINE / IG / WhatsApp 內建瀏覽器）
+    async function copyWhatsappSummary() {
+      const textarea = document.getElementById('whatsappSummaryText');
+      const text = textarea.value;
+      const btn = document.getElementById('copyBtn');
+      const hint = document.getElementById('copyHintText');
+
+      let copied = false;
+
+      // 方法 1：標準 Clipboard API
+      if (navigator.clipboard && window.isSecureContext) {
+        try {
+          await navigator.clipboard.writeText(text);
+          copied = true;
+        } catch (err) {
+          copied = false;
+        }
+      }
+
+      // 方法 2：iOS / 手機內建瀏覽器專用 execCommand('copy') 備援
+      if (!copied) {
+        try {
+          textarea.focus();
+          textarea.select();
+          textarea.setSelectionRange(0, 99999);
+          copied = document.execCommand('copy');
+        } catch (err) {
+          copied = false;
+        }
+      }
+
+      if (copied) {
         btn.textContent = '✓ 已複製到剪貼簿';
-        setTimeout(() => { btn.textContent = '一鍵複製核對內容'; }, 2000);
-      });
+        btn.className = 'flex-1 py-2.5 px-4 bg-emerald-700 text-white text-xs font-medium rounded-sm transition cursor-pointer';
+        hint.classList.add('hidden');
+        setTimeout(() => {
+          btn.textContent = '一鍵複製核對內容';
+          btn.className = 'flex-1 py-2.5 px-4 bg-[#1C1B19] hover:bg-[#33312E] text-white text-xs font-medium rounded-sm transition cursor-pointer';
+        }, 2500);
+      } else {
+        // 若內建瀏覽器完全鎖死剪貼簿權限，自動全選文字並顯示長按拷貝提示
+        textarea.focus();
+        textarea.select();
+        textarea.setSelectionRange(0, 99999);
+        btn.textContent = '請長按上方文字複製';
+        hint.classList.remove('hidden');
+      }
     }
 
     function closeSuccessModal() {
